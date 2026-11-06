@@ -1,0 +1,47 @@
+name: 大肥鱼每日挖掘
+
+on:
+  schedule:
+    # UTC 1:30 = 北京时间 9:30
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: fish-daily
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  fish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 装依赖
+        run: pip install -r requirements.txt
+
+      - name: 写入B站凭证
+        env:
+          BILI_COOKIES: ${{ secrets.BILI_COOKIES }}
+        run: |
+          mkdir -p state
+          python -c "import os,pathlib; pathlib.Path('state/cookies.json').write_text(os.environ['BILI_COOKIES'], encoding='utf-8')"
+
+      - name: 出门挖一趟
+        env:
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+        run: python run.py --json
+
+      - name: 提交账本回仓库
+        run: |
+          git config user.name "kuangketongxue"
+          git config user.email "kuangketongxue@users.noreply.github.com"
+          git add -A
+          git commit -m "鱼的状态 $(date +%F)" || echo "没变化，跳过提交"
+          git push || echo "推送失败，不影响本次结果"
