@@ -1,0 +1,25 @@
+# 凭证：只走 GitHub Actions Secrets，绝不进仓库
+state/cookies.json
+state/secrets.json
+
+# 运行时缓存 / 锁
+state/run.lock
+state/last_run.json
+logs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 本地私密覆盖（想改配置又不想提交时用）
+config.local.yaml
+.env
+
+# 登录二维码等临时文件
+.qrkey
+.qrsession.json
+login_qr*.png
+
+# WorkBuddy 内部数据
+.workbuddy/
