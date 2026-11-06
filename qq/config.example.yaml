@@ -1,0 +1,20 @@
+# QQ 群消息采集配置
+# 复制成 config.yaml 再改（config.yaml 不要提交）
+
+# NapCat 的 OneBot 反向 WebSocket
+napcat:
+  ws_url: "ws://127.0.0.1:8080/ws"
+  token: ""          # OneBot 的 access_token，建议设；空=不校验
+
+# 要采集的群号（只有一个）
+group_id: 0
+
+# 每天几点整理成日报
+daily:
+  hour: 10
+  model: "sensenova-6.8-flash"
+  max_msgs: 500      # 一次最多读多少条
+
+llm:
+  base_url: "https://token.sensenova.cn/v1"
+  # api_key 不写这里，走环境变量 FISH_API_KEY

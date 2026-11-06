@@ -23,3 +23,9 @@ login_qr*.png
 
 # WorkBuddy 内部数据
 .workbuddy/
+
+# 本地私密配置
+qq/config.yaml
+qq/messages.db
+qq/digests/
+qq/site/
