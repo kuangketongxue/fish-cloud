@@ -256,8 +256,10 @@ class Bili:
         mid = self.me().get("mid")
         d = self._get(f"{API}/x/v3/fav/folder/created/list-all",
                       params={"up_mid": mid, "type": 2}, where="fav-folder")
+        # 这个接口把列表放在 data.list 里（不是裸列表）
+        items = (d or {}).get("list") if isinstance(d, dict) else d
         return [{"id": f.get("id"), "title": f.get("title", "")}
-                for f in (d or [])]
+                for f in (items or [])]
 
     def favorite(self, bvid: str, add: bool = True) -> None:
         """收藏 / 取消收藏（默认收藏夹）。"""
