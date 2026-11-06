@@ -1,7 +1,12 @@
 {
  "date": "2026-11-06",
  "used": {
-  "dm": 5
+  "dm": 7,
+  "coin": 2,
+  "fav": 4,
+  "watch": 4,
+  "like": 1,
+  "dynamic": 1
  },
- "sessions": 0
+ "sessions": 1
 }
