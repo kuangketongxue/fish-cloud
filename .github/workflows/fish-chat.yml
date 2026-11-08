@@ -1,0 +1,51 @@
+name: 大肥鱼守私信
+
+# 准实时：每 10 分钟看一次主人有没有发私信，有就回。
+# 不用开着电脑——代价是最多 10 分钟才回。
+# 想要秒回，就得有一台常开的机器跑 python chat.py（见 qq/setup-vm.sh）。
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: fish-cloud
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  chat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 装依赖
+        run: pip install -r requirements.txt
+
+      - name: 写入B站凭证
+        env:
+          BILI_COOKIES: ${{ secrets.BILI_COOKIES }}
+        run: |
+          mkdir -p state
+          python -c "import os,pathlib; pathlib.Path('state/cookies.json').write_text(os.environ['BILI_COOKIES'], encoding='utf-8')"
+
+      - name: 看一眼主人有没有来信
+        env:
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+        run: python chat.py --once
+
+      - name: 提交账本回仓库
+        run: |
+          git config user.name "kuangketongxue"
+          git config user.email "kuangketongxue@users.noreply.github.com"
+          git add -A
+          git commit -m "chat state" || echo "没变化，跳过提交"
+          git pull --no-rebase --no-edit || true
+          git push || echo "推送失败，不影响本次结果"
