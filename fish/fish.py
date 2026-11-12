@@ -514,13 +514,20 @@ class Fish:
             except (TypeError, ValueError):
                 idx = 0
             it = items[idx - 1] if 1 <= idx <= len(items) else None
+            where = (f"{it['repo']}#{it['url'].rsplit('/', 1)[-1]}"
+                     if it else "GitHub")
+            heat = (f"{it['reactions']} reactions / {it['comments']} 评论"
+                    if it else "")
+            # 证据同样由代码生成：issue 号 + 真实 reactions/评论数 + 原题
+            ev = f"{where}｜{heat}"
+            if it and it.get("title"):
+                ev += f'｜原题「{guard.clean_external(it["title"])[:60]}」'
             out.append({
                 "need": str(nd.get("need") or "").strip(),
-                "evidence": str(nd.get("evidence") or "").strip(),
+                "evidence": ev,
                 "source": "github",
-                "where": f"{it['repo']}#{it['url'].rsplit('/', 1)[-1]}" if it else "GitHub",
-                "heat": (f"{it['reactions']} reactions / {it['comments']} 评论"
-                         if it else str(nd.get("evidence") or "")),
+                "where": where, "heat": heat,
+                "heat_num": int(it["reactions"]) if it else 0,
                 "url": it["url"] if it else "",
             })
         self.say(f"  GitHub 提炼出 {len(out)} 条需求｜{str(d.get('note') or '')[:40]}")
@@ -595,18 +602,36 @@ class Fish:
             return []
         out = []
         for t in texts[:3]:
-            block = guard.fence("主人粘的内容", t[:6000], 7000)
+            # 给每行编号，模型只报行号，原话由代码取 → 不会被概括
+            lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
+            numbered = "\n".join(f"{i}. {ln}" for i, ln in enumerate(lines, 1))
+            block = guard.fence("主人粘的内容", numbered[:6000], 7000)
             try:
                 d = self.llm.ask_json(persona.MINE_PASTE_SYSTEM,
-                                      f"主人粘来的内容：\n\n{block}", retries=1) or {}
+                                      f"主人粘来的内容（每行带编号）：\n\n{block}",
+                                      retries=1) or {}
             except LLMError:
                 continue
+
+            def _pick(idx_list) -> str:
+                got = []
+                for i in (idx_list or [])[:3]:
+                    try:
+                        k = int(i) - 1
+                    except (TypeError, ValueError):
+                        continue
+                    if 0 <= k < len(lines):
+                        got.append(f'「{lines[k][:90]}」')
+                return "；".join(got)
+
             for nd in (d.get("needs") or [])[:6]:
+                ev = _pick(nd.get("ev_lines") or nd.get("evidence"))
+                if not ev:
+                    continue
                 out.append({
                     "need": str(nd.get("need") or "").strip(),
-                    "evidence": str(nd.get("evidence") or "").strip(),
-                    "source": "paste", "where": "主人投喂",
-                    "heat": str(nd.get("evidence") or ""),
+                    "evidence": ev, "source": "paste", "where": "主人投喂",
+                    "heat": ev,
                 })
         if out:
             self.say(f"  投喂内容挖出 {len(out)} 条需求")
@@ -676,7 +701,7 @@ class Fish:
             heat_note = (f"注意：{stats['low_heat']}，"
                          f"开头必须写明「今日热度偏低」，不许把这些说成高需求。\n")
         user = (f"今天是 {datetime.now().strftime('%Y-%m-%d %A')}，"
-                f"日报日期就写这个，别自己编。\n"
+                f"现在 {datetime.now().strftime('%H:%M')}。日报日期就写这个，别自己编。\n"
                 f"{heat_note}"
                 f"今天扫了：{src_line}。\n"
                 f"挖到 {total} 条需求候选，{len(scored)} 条够格（≥6 分）。\n\n"
@@ -898,7 +923,13 @@ class Fish:
         block = guard.fence("主人的私信", text, 4000)
         memory.add_chat(text)              # 主人说过的话进共用记忆
         mem = memory.brief()
-        chat_sys = persona.CHAT_SYSTEM + (("\n\n【你还记得的事】\n" + mem) if mem else "")
+        now = datetime.now()
+        chat_sys = (persona.CHAT_SYSTEM
+                    + f"\n\n【现在】{now.strftime('%Y-%m-%d %H:%M')}"
+                      f"（周{'一二三四五六日'[now.weekday()]}）"
+                      "\n不知道的事就说不知道；不许编时段（半夜/凌晨/刚醒/刚吃完），"
+                      "以这个真实时间为准。"
+                    + (("\n\n【你还记得的事】\n" + mem) if mem else ""))
         try:
             reply = self.llm.chat([
                 {"role": "system", "content": chat_sys},
