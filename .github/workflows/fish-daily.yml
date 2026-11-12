@@ -38,6 +38,8 @@ jobs:
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
           # GitHub issue 搜索：带 token 是 30 次/分钟，不带只有 10 次
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # runner 是 UTC，不设这个 9:30 会被 quiet_hours 当成 2 点跳过
+          TZ: Asia/Shanghai
         run: python run.py --json
 
       - name: 提交账本回仓库

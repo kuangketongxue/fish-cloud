@@ -19,6 +19,29 @@ import yaml
 from . import redact, vault
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _set_tz() -> None:
+    """把进程时区固定成北京时间。
+
+    GitHub Actions 的 runner 是 UTC：9:30（北京）在那边是 02:30，
+    不设时区就会被 quiet_hours 当成「鱼在睡觉」直接跳过——云端等于白跑。
+    Windows 上 time.tzset 不存在（本机本来就是本地时间），忽略即可。
+    """
+    if os.name == "nt":
+        # Windows 的 TZ 走 POSIX 字符串解析，写 "Asia/Shanghai" 会被算成 UTC，
+        # 反而把本机时间搞错 8 小时。本机本来就是北京时间，直接不动。
+        return
+    try:
+        import time as _t
+        os.environ["TZ"] = os.environ.get("FISH_TZ") or "Asia/Shanghai"
+        _t.tzset()
+    except (AttributeError, OSError):
+        pass
+
+
+_set_tz()
+
 STATE = ROOT / "state"
 LOGS = ROOT / "logs"
 JOURNAL = STATE / "journal"
