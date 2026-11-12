@@ -628,10 +628,13 @@ class Fish:
                 ev = _pick(nd.get("ev_lines") or nd.get("evidence"))
                 if not ev:
                     continue
+                # 证据行形如「- [64赞] 原文」，取其中最大的赞数当热度
+                import re as _re
+                likes = [int(x) for x in _re.findall(r"\[(\d+)赞\]", ev)]
                 out.append({
                     "need": str(nd.get("need") or "").strip(),
                     "evidence": ev, "source": "paste", "where": "主人投喂",
-                    "heat": ev,
+                    "heat": ev, "heat_num": max(likes) if likes else 0,
                 })
         if out:
             self.say(f"  投喂内容挖出 {len(out)} 条需求")
@@ -804,6 +807,8 @@ class Fish:
                             "source": "bili",
                             "where": f'{c["title"][:26]}（{c["bvid"]}）',
                             "heat": f'{m["v"]["view"]}播放 / {m["v"]["reply"]}评论',
+                            "heat_num": int(nd.get("heat") or 0),
+                            "top_like": int(nd.get("top_like") or 0),
                         })
                     stats["bili_videos"] += 1
                     stats["bili_replies"] += int(m.get("read") or 0)
@@ -848,16 +853,24 @@ class Fish:
         single_gate = int(mc.get("min_single_like", 2000) or 0)
         heat_floor = int(mc.get("floor_heat_sum", 1500) or 0)
 
+        def _num_or_zero(v) -> int:
+            try:
+                return int(v or 0)
+            except (TypeError, ValueError):
+                return 0
+
         def _strong(c) -> bool:
-            return (int(c.get("heat") or 0) >= heat_gate
-                    or int(c.get("top_like") or 0) >= single_gate)
+            # 一律读 heat_num（数值）：B站=引用评论赞数合计、GitHub=reactions、
+            # 小红书投喂=证据里最大赞数。绝不 int() 文字字段，这里踩过崩一次的坑。
+            return (_num_or_zero(c.get("heat_num")) >= heat_gate
+                    or _num_or_zero(c.get("top_like")) >= single_gate)
 
         strong = [c for c in cands if _strong(c)]
         low_heat = False
         if strong:
             cands = strong
         else:
-            cands = [c for c in cands if int(c.get("heat") or 0) >= heat_floor]
+            cands = [c for c in cands if _num_or_zero(c.get("heat_num")) >= heat_floor]
             low_heat = bool(cands)
             if low_heat:
                 stats["low_heat"] = (f"今天没有合计 ≥{heat_gate} 赞"
