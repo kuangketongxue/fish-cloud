@@ -536,14 +536,22 @@ class Fish:
     def drain_paste_queue(self) -> list[dict]:
         """读 state/queue/今天的.json，把主人手动粘来的内容挖成需求。"""
         qdir = config.STATE / "queue"
-        p = qdir / (datetime.now().strftime("%Y-%m-%d") + ".json")
-        if not p.exists():
+        # 单一待办队列：采集时间（18:00）和消费时间（次日 9:30）不在同一天，
+        # 按日期分文件会读不到，所以统一用 pending.json；老的日期文件仍兼容。
+        pending = qdir / "pending.json"
+        date_file = qdir / (datetime.now().strftime("%Y-%m-%d") + ".json")
+        texts: list[str] = []
+        for f in (pending, date_file):
+            if not f.exists():
+                continue
+            try:
+                raw = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            texts += [str(t) for t in (raw or []) if str(t).strip()]
+        p = pending if pending.exists() else date_file
+        if not texts:
             return []
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-        except Exception:
-            return []
-        texts = [str(t) for t in (raw or []) if str(t).strip()]
         out = []
         for t in texts[:3]:
             block = guard.fence("主人粘的内容", t[:6000], 7000)
@@ -565,9 +573,12 @@ class Fish:
             try:
                 arc = qdir / "done"
                 arc.mkdir(parents=True, exist_ok=True)
-                (arc / p.name).write_text(p.read_text(encoding="utf-8"),
-                                          encoding="utf-8")
-                store.safe_write_json(p, [])
+                (arc / (datetime.now().strftime("%Y-%m-%d-%H%M") + ".json")
+                 ).write_text(json.dumps(texts, ensure_ascii=False, indent=1),
+                              encoding="utf-8")
+                store.safe_write_json(pending, [])
+                if date_file != pending and date_file.exists():
+                    store.safe_write_json(date_file, [])
             except OSError:
                 pass
         return [x for x in out if x["need"]]

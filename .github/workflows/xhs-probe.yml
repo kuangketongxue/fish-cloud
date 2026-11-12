@@ -1,0 +1,32 @@
+name: 小红书云端探测（一次性）
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 装 playwright + chromium
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: 探测
+        env:
+          XHS_STATE: ${{ secrets.XHS_STATE }}
+        run: python xhs_cloud_probe.py
+      - name: 上传截图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xhs-shots
+          path: shots/
+          if-no-files-found: ignore

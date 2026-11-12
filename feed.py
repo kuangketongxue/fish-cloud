@@ -26,7 +26,8 @@ from fish import config, store
 
 
 def _queue_path():
-    return config.STATE / "queue" / (datetime.now().strftime("%Y-%m-%d") + ".json")
+    # 单一待办队列：采集和消费不在同一天，按日期分文件会读不到
+    return config.STATE / "queue" / "pending.json"
 
 
 def _load() -> list[str]:
