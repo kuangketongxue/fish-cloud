@@ -664,7 +664,14 @@ class Fish:
 
         # 1) B站热门视频评论区
         if (src.get("bili") or {}).get("enabled", True):
-            vids = self.hot_videos()
+            try:
+                vids = self.hot_videos()
+            except BiliError as e:
+                # 云端用 --json 时不打屏，把原因塞进结果里，否则事后查不到
+                stats["bili_error"] = redact.redact(str(e))[:200]
+                vids = []
+            if not vids and "bili_error" not in stats:
+                stats["bili_empty"] = True
             if vids:
                 self.say(f"B站：{len(vids)} 条热门候选")
                 n = min(random.randint(*self.cfg["session"]["watch"]), len(vids),

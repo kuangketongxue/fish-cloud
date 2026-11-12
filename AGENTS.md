@@ -351,3 +351,25 @@ GitHub Actions 的 runner 是 **UTC**。`cron: 30 1 * * *` 到那边是 01:30 UT
 - 登录态：`state/xhs_state.json`（vault 加密），`python xhs_login.py` 扫码生成
 - 浏览器 profile：`state/xhs_profile/`（复用同一 profile，指纹更稳定）
 - **两者都在 .gitignore 里，绝不进仓库**（等同账号凭证）
+
+### 🔴 更正（2026-11-12 实测，覆盖上面「必须本机」的说法）
+
+我之前断言「小红书只能在你这台电脑上跑」，**这是错的**，用户要求求证后实测推翻：
+
+`.github/workflows/xhs-probe.yml` 在 GitHub runner（Azure IP、无头 Chromium）上跑出：
+
+```
+{"cookies":16,"feed_cards":30,"note_ok":true,"comments":2,"verdict":"cloud_ok"}
+```
+
+⇒ 云端能开首页流、能进笔记详情、能读评论。所以现在的架构是：
+
+- **每天 9:30 云端**：装 playwright + chromium → `python xhs.py --cloud --notes 3`
+  → 写 `state/queue/pending.json` → `run.py` 当场读队列，三源一起打分
+  （登录态走 Secret `XHS_STATE`，不是 vault；vault 只有本机解不开）
+- **本机**：`xhs.py` 不带 `--cloud` 时用本机 Chrome + 持久 profile，用于调试和手工补采
+
+本机的 18:00 定时任务已 **PAUSED**（云端已经能采，避免重复进队列）。
+
+**教训**：我拿「机房 IP + 风控」当结论，没测就否掉了一条路。以后说「某平台不能自动化」之前，
+先写一个最小探测 workflow 跑一次——成本 3 分钟，换掉一个错误结论。
