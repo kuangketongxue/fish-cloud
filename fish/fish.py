@@ -687,8 +687,16 @@ class Fish:
                 stats["bili_empty"] = True
             if vids:
                 self.say(f"B站：{len(vids)} 条热门候选")
+                left = self.quota.left("watch")
+                stats["bili_quota_left"] = left
+                if left <= 0:
+                    # 额度用完不是「没内容」，要如实记下来，别表现为 0 条
+                    stats["bili_skip"] = (f"今日观看额度已用完"
+                                          f"（{self.cfg['daily_limit']['watch']} 条）")
+                    self.say(f"B站：{stats['bili_skip']}")
+                    vids = []
                 n = min(random.randint(*self.cfg["session"]["watch"]), len(vids),
-                        max(1, self.quota.left("watch")))
+                        max(1, left))
                 for c in vids[:n]:
                     self.say(f"\n▸ {c['title'][:38]}  [{c['bvid']}] {c.get('view', 0)}播放")
                     try:
@@ -738,6 +746,10 @@ class Fish:
         if paste_needs:
             stats["pasted"] = len(paste_needs)
             cands.extend(paste_needs)
+
+        if (stats.get("bili_videos", 0) == 0 and stats.get("bili_skip") is None
+                and not stats.get("bili_login_error") and not stats.get("bili_error")):
+            stats["bili_failed"] = "候选都试过了，但一条都没挖出需求（评论太少或已看过）"
 
         cands = [c for c in cands if c["need"]]
         if not cands:
