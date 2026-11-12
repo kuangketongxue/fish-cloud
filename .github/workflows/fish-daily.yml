@@ -49,6 +49,7 @@ jobs:
       - name: 出门挖一趟
         env:
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          FISH_MASTER_UID: ${{ secrets.FISH_MASTER_UID }}
           # GitHub issue 搜索：带 token 是 30 次/分钟，不带只有 10 次
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # runner 是 UTC，不设这个 9:30 会被 quiet_hours 当成 2 点跳过

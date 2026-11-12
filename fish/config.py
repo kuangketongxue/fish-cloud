@@ -82,6 +82,14 @@ def load() -> dict[str, Any]:
     cfg.setdefault("llm", {})["api_key"] = key
     cfg["_key_source"] = source
 
+    # 主人 UID 也算身份信息：优先环境变量，其次加密仓，最后才看 config.yaml。
+    # 这样公开分享 config.yaml 也不会带出账号。
+    master = cfg.setdefault("master", {})
+    uid = (os.environ.get("FISH_MASTER_UID")
+           or str(_read_json(SECRETS).get("master_uid") or "")
+           or str(master.get("uid") or ""))
+    master["uid"] = uid.strip()
+
     # 敏感值一次性登记，之后 redact 全自动打码
     redact.register(key)
     redact.register(str((cfg.get("master") or {}).get("uid") or ""))

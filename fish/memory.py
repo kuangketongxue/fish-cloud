@@ -85,6 +85,24 @@ def add_chat(text: str, who: str = "master") -> None:
     c.append({"ts": int(time.time()), "who": who, "text": t})
     store.safe_write_json(CHAT_PATH, {"chat": c[-MAX_CHAT:]})
 
+    # 原文只留本机；但「偏好」要能被云端读到（否则云端回话会忘了你的态度）。
+    # 只提规则能认的短句，不搬原文，避免把私聊搬进仓库。
+    low = t.lower()
+    if any(k in t for k in ("不做", "不要做", "别做", "没兴趣", "没那经历")):
+        _add_pref("skip", t[:40])
+    elif any(k in t for k in ("想做", "可以做", "想要", "试试", "靠谱")):
+        _add_pref("want", t[:40])
+
+
+def _add_pref(kind: str, text: str) -> None:
+    d = _read(PATH)
+    prefs = d.setdefault("prefs", {})
+    arr = prefs.setdefault(kind, [])
+    if text and text not in arr:
+        arr.append(text)
+    prefs[kind] = arr[-10:]
+    store.safe_write_json(PATH, {k: v for k, v in d.items() if k != "chat"})
+
 
 def days_ago(date_str: str) -> int:
     try:

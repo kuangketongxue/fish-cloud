@@ -13,7 +13,8 @@ llm:
 
 master:
   # 主人的B站大号 UID（数字）。留空 = 不私信，只在本地留报告。
-  uid: "529362421"
+  # 不写这里：走环境变量 FISH_MASTER_UID 或 state/secrets.json 加密仓
+  uid: ""
   # 主人怎么称呼
   call: "主人"
 
@@ -49,6 +50,7 @@ source:
     # 直接 requests 不行：小红书每个接口要 x-s 签名，光有 cookie 会被判伪造。
     enabled: true
     notes_per_run: 3          # 每次采几篇笔记的评论
+    comment_min_like: 100     # 评论自身至少 100 赞才算「有人在附和」
     # 只看热度高的：刚需在热门评论区里才看得出来，兴趣只是次要加权
     min_liked: 3000           # 低于这个赞数的笔记不采（几百赞说明不了刚需）
     interest_boost: 1.35      # 命中兴趣词的笔记，热度 ×1.35 参与排序（不是硬过滤）
@@ -98,7 +100,8 @@ daily_limit:
   reply: -1
   # 对外发言类：给明确上限
   dm: 8           # 只用于跟主人聊天，日报不走私信
-  dynamic: 1      # 每天最多 1 条动态（日报）
+  # 2026-11-12 用户定：动态不设额度，随便跑
+  dynamic: 0
 
 # 反风控：动作之间随机停顿的秒数区间
 pace:

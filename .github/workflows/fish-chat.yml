@@ -39,6 +39,7 @@ jobs:
       - name: 看一眼主人有没有来信
         env:
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          FISH_MASTER_UID: ${{ secrets.FISH_MASTER_UID }}
         run: python chat.py --once
 
       - name: 提交账本回仓库

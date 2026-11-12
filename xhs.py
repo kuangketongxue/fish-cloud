@@ -224,6 +224,13 @@ class Xhs:
                         comments.append({"text": t.replace("\n", " ")[:300], "like": 0})
             except Exception:
                 pass
+        # 评论自身也要有热度：几十赞的附和说明不了什么
+        floor = int(((config.load().get("source") or {}).get("xiaohongshu") or {})
+                    .get("comment_min_like", 100) or 0)
+        if floor:
+            kept = [c for c in comments if c["like"] >= floor]
+            if kept:
+                comments = kept
         comments.sort(key=lambda x: x["like"], reverse=True)
         return {"id": item["id"], "title": title,
                 "liked": item.get("liked", 0),

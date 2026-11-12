@@ -411,3 +411,42 @@ GitHub Actions 的 runner 是 **UTC**。`cron: 30 1 * * *` 到那边是 01:30 UT
 - `dm: 8`（只用于跟主人聊天）、`dynamic: 1`（每天一条日报）有明确上限。
 
 `sessions` 只是「今天跑了几趟」的计数，不是上限。
+
+## 十九、证据与热度（2026-11-12 用户三轮追问后定版）
+
+### 证据必须由代码截取，不许模型写
+
+模型一旦自己写「证据」，必然概括成「有 2321 赞的评论在说…」。现在三个源统一：
+
+| 源 | 模型输出什么 | 谁取原文 |
+|---|---|---|
+| B站 | `ev_idx`（评论列表第几条） | 代码按编号取原话 + 真实赞数 |
+| 小红书投喂 | `ev_lines`（第几行） | 代码按行号取原话 |
+| GitHub | 不用模型取 | 代码拼 `repo#issue｜reactions/评论数｜原题` |
+
+`daily_report` 还有一道兜底：报告里没出现真原话时，代码自动补一段「评论区原声」。
+
+### 热度：看共鸣总量，不是单条
+
+- `min_play: 1000000` —— B站视频至少 100 万播放
+- `quote_min_like: 300` —— 单条评论低于 300 赞不配当证据
+- `min_heat_sum: 3000` 或 `min_single_like: 2000` —— 满足其一即算强证据
+- `floor_heat_sum: 1500` —— 一天都够不到时退到这，但报告必须写「今日热度偏低」
+- 小红书：`min_liked: 3000`（笔记）+ `comment_min_like: 100`（评论）
+- GitHub：`min_reactions: 30`
+
+### 时间与记忆
+
+- 聊天和日报都注入**真实时间**，明令禁止编时段（12 点说「半夜不睡觉」是事故）
+- `fish/memory.py` 三源共用记忆：推过什么（进仓库，云端可去重）+ 主人偏好（只存短句，进仓库）
+- 主人私信原文只存 `state/chat_memory.json`，**gitignore，不进仓库**
+
+### 额度
+
+`dynamic: 0` = 不限（用户 2026-11-12：「不要额度限制，随便跑」）。
+`watch/like/coin/fav: 0` 不限；`danmaku/comment/reply: -1` 禁用；`dm: 8`。
+
+### 主人 UID 已移出 config.yaml
+
+读取顺序：环境变量 `FISH_MASTER_UID` → `state/secrets.json`（加密） → config.yaml。
+云端用 Secret `FISH_MASTER_UID`。**config.yaml 里是空值**，公开它也不会带出账号。
