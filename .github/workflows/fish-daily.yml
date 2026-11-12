@@ -36,6 +36,8 @@ jobs:
       - name: 出门挖一趟
         env:
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          # GitHub issue 搜索：带 token 是 30 次/分钟，不带只有 10 次
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python run.py --json
 
       - name: 提交账本回仓库

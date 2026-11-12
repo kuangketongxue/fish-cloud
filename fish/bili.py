@@ -458,12 +458,66 @@ class Bili:
 
     # ---------- 动态与评论互动 ----------
     def publish_dynamic(self, content: str) -> int:
-        """发纯文本动态（type=4）。返回 dynamic_id，失败抛 BiliError。"""
-        data = self._post("https://api.vc.bilibili.com/dynamic_svr/v1/dynamic_svr/create",
-                          {"dynamic_id": 0, "type": 4, "rid": 0, "content": content,
-                           "up_choose_comment": 0, "up_close_comment": 0,
-                           "csrf": self.csrf}, "dynamic")
-        return int((data or {}).get("dynamic_id", 0) or 0)
+        """发纯文字动态。
+
+        2026-11 实测：旧的 dynamic_svr/create（type=4）虽然返回 dynamic_id，
+        但正文被丢掉，B站只建了一条空的「图文动态」——等于没发。
+        现行接口是 x/dynamic/feed/create/dyn，body 是 JSON，正文在
+        dyn_req.content.contents[].raw_text 里。
+        """
+        body = {
+            "dyn_req": {
+                "content": {"contents": [{"raw_text": content,
+                                         "type": 1, "biz_id": ""}]},
+                "scene": 1,
+                "meta": {"app_meta": {"from": "create.dynamic.web",
+                                      "mobi_app": "web"}},
+            }
+        }
+        r = self.s.post("https://api.bilibili.com/x/dynamic/feed/create/dyn",
+                        params={"csrf": self.csrf},
+                        data=json.dumps(body, ensure_ascii=False),
+                        headers={"Content-Type": "application/json"},
+                        timeout=25)
+        d = self._unwrap(r, "dynamic")
+        did = (d or {}).get("dyn_id_str") or (d or {}).get("dyn_id")
+        return int(did or 0)
+
+    def dynamic_text(self, dynamic_id: int | str) -> str:
+        """读一条动态的正文。
+
+        坑：不带 features=itemOpusStyle 时，动态返回 MAJOR_TYPE_DRAW 且正文为空，
+        很容易误判成「发布时把字丢了」。实际正文在 major.opus.summary.text 里。
+        """
+        d = self._get("https://api.bilibili.com/x/polymer/web-dynamic/v1/detail",
+                      params={"id": str(dynamic_id),
+                              "features": "itemOpusStyle"}, where="dyn-detail")
+        it = (d or {}).get("item") or {}
+        md = (it.get("modules") or {}).get("module_dynamic") or {}
+        maj = md.get("major") or {}
+        op = maj.get("opus") or {}
+        return (((op.get("summary") or {}).get("text"))
+                or ((md.get("desc") or {}).get("text")) or "")
+
+    def own_dynamics(self, n: int = 5) -> list[dict]:
+        """自己最近的 n 条动态（带正文）。"""
+        mid = self.me().get("mid")
+        d = self._get("https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space",
+                      params={"host_mid": mid, "page": 1,
+                              "features": "itemOpusStyle"}, where="own-dyn")
+        out = []
+        for it in ((d or {}).get("items") or [])[:n]:
+            did = it.get("id_str")
+            if not did:
+                continue
+            try:
+                txt = self.dynamic_text(did)
+            except BiliError:
+                txt = ""
+            auth = ((it.get("modules") or {}).get("module_author") or {})
+            out.append({"id": did, "time": auth.get("pub_time", ""),
+                        "text_len": len(txt), "text": txt})
+        return out
 
     def delete_dynamic(self, dynamic_id: int) -> None:
         """删除一条动态（清理测试用）。body 是 JSON，字段名 dyn_id_str。"""

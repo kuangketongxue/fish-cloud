@@ -20,8 +20,10 @@ master:
 # 鱼自己的账号信息（登录后自动写入 state/cookies.json，这里不用填）
 fish:
   name: "大肥鱼"
-  # 私信汇报总开关（需要上面 master.uid 有值）
-  report_by_dm: true
+  # 私信只用来「跟主人聊天」，不再用来发日报（2026-11-09 用户定）
+  report_by_dm: false
+  # 日报发到鱼自己的B站动态
+  report_by_dynamic: true
 
 # 表情包：B站 emoji 转义符，报告/动态都带
 # freq = 平均每几条消息带 1 个；想固定每条都带就设 1
@@ -31,9 +33,27 @@ emoji:
          "[点赞]", "[泪目]", "[前排]", "[666]"]
   freq: 2
 
-# B站动态：把当天挖到的东西整理成一条发出去
+# 数据源（2026-11-09 用户要求：B站 + 小红书 + GitHub）
+source:
+  bili:
+    enabled: true
+  github:
+    enabled: true
+    days: 7              # 近 N 天新建的 issue
+    min_reactions: 3     # 至少这么多 reaction 才算有共鸣
+    per_query: 8         # 每个查询取几条
+    max_items: 14        # 总共最多送进打分的条数
+  xiaohongshu:
+    # 小红书官方只开放「昵称/头像」，笔记和评论接口仍标注「规划中」；
+    # 自己爬要逆向签名 + 破反爬，2025 年已有两起判例（赔 110 万、490 万）。
+    # ⇒ 代码里不做自动抓取。用 python feed.py 手动投喂（粘笔记链接下的评论），
+    #   喂进来的内容会和自动挖的一起打分、一起进日报。
+    enabled: false
+
+# B站动态：日报正文发在这里
 dynamic:
   enabled: true
+  max_chars: 1800      # B站动态正文上限约 2000，留余量
 
 # 回复评论：2026-11-06 用户定「不能评论」，整体关掉
 reply:
@@ -99,6 +119,7 @@ taste:
     min_play: 30000            # 播放量低于这个数不算「热门」
     replies_per_video: 20      # 每条视频读多少条热评
     max_needs: 8               # 报告最多列几条需求
+    score_min: 6               # 总分低于这个数不进报告（满分 12）
 
 # 安全闸门
 guard:

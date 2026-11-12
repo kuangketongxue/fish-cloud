@@ -55,9 +55,15 @@ def main() -> int:
     print("\n" + "=" * 60)
     print(result["report"])
     print("=" * 60)
+    st = result.get("stats") or {}
     print(f"\n动作：{ {a['kind']: ('成功' if a['ok'] else '失败') for a in result['actions']} }")
+    print(f"扫描：B站 {st.get('bili_videos', 0)} 条视频 / 读了 "
+          f"{st.get('bili_replies', 0)} 条热评 · GitHub "
+          f"{st.get('github_issues', 0)} 条需求 · 投喂 "
+          f"{st.get('pasted', 0)} 条需求")
+    print(f"过筛需求：{len(result.get('scored') or [])} 条")
     print(f"今日额度：{json.dumps(result['quota'], ensure_ascii=False)}")
-    print(f"私信：{result['dm']} · 用时 {result['elapsed']}s · {usage_summary()}")
+    print(f"动态：{result.get('dynamic')} · 用时 {result['elapsed']}s · {usage_summary()}")
     return 0
 
 

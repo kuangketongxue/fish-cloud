@@ -248,3 +248,49 @@ B站没有服务器推送，只能轮询。**WorkBuddy 云端沙箱 180 秒无�
 - `fish/master.py` —— 主人的真实情况（判断「值不值得做」的依据）
 - `chat.py` —— 常驻聊天入口
 - `fish/persona.py` 里新增 `MINE_SYSTEM`（挖需求）、`CHAT_SYSTEM`（陪主人聊）
+
+## 十四、2026-11-12 重构：多源需求雷达 + 打分 + 日报发动态
+
+### 定位（当前，覆盖前面第十三条）
+
+每天 9:30 跑一次，扫三个源 → 挖需求 → 四维打分 → 日报发到**鱼自己的B站动态**。
+**不再私信主人的大号**；私信只用来跟主人聊天（`chat.py`）。
+
+| 源 | 拿什么 | 实现 |
+|---|---|---|
+| B站 | 近期热门非虚构视频的**热评**（按赞排序） | `hot_videos()` + `mine_one()` |
+| GitHub | 近 7 天新建、reactions≥3 的 **issue**（本质是写在明面上的需求） | `fish/github_api.py` + `mine_github()` |
+| 小红书 | **不自动抓**，见下 | `feed.py` 手动投喂 → `drain_paste_queue()` |
+
+### 为什么小红书不自动抓（重要，别擅自加回来）
+
+官方开放平台只给昵称/头像，笔记与评论接口仍标「规划中」；自己爬要逆向签名 + 破反爬，
+2025 年已有两起判赔（110 万、490 万）。所以留人工入口：
+
+```bash
+python feed.py            # 粘贴小红书评论，进今天的队列
+python feed.py --list     # 看今天喂了几段
+```
+
+喂进去的内容会在下一次 run 里被挖成需求、一起打分、进日报。
+
+### 打分（`persona.SCORE_SYSTEM`）
+
+四维各 0-3，总分 0-12：`deliver` 能不能交付 / `pay` 能不能赚钱 /
+`willing` 别人付费意愿 / `must` 是不是刚需。**低于 6 分不进日报**（`taste.mine.score_min`）。
+打分时必须带 `master.brief()`，否则判断不贴合主人真实情况。
+
+### 日报出口
+
+- 唯一出口是**动态**：`publish_dynamic(report)`，上限 `dynamic.max_chars`（1800）
+- 超长按换行截断并注明，正常情况不会触发（实测 766 字的日报完整发出）
+
+### 🔴 发动态/查动态的两个坑（2026-11-12 实测）
+
+1. **发**：`x/dynamic/feed/create/dyn`，body 是 JSON，正文在
+   `dyn_req.content.contents[0].raw_text`；根对象少了 `dyn_req` 会报 4100001。
+   旧的 `dynamic_svr/create`（type=4）也还能发，但新接口是现行文档口径，用新的。
+2. **查**：必须带 `features=itemOpusStyle`，否则返回 `MAJOR_TYPE_DRAW` 且正文为空，
+   **会误判成「发布时把字丢了」**。正文在 `major.opus.summary.text`。
+   我 11-12 就因为没带这个参数，误判了一整轮，白改了一次接口。
+   ⇒ 判断「动态有没有发出去」只看 `bili.dynamic_text()` / `python verify.py` 的「最近动态」段。

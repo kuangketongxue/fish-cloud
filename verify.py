@@ -107,6 +107,16 @@ def main() -> int:
     print(f"\n结果：{ok} 条在B站查到 / {miss} 条确实没查到 / "
           f"{unknown} 条接口限流无法确认 / {skip} 条缺编号")
 
+    print("\n=== 最近动态（日报发在这里）===")
+    try:
+        for d in b.own_dynamics(4):
+            flag = "✅" if d["text_len"] > 0 else "⚠️ 空动态"
+            print(f'  {flag} {d["time"]:<8} {d["text_len"]:>5}字  {d["id"]}')
+            if d["text"]:
+                print("     ", d["text"].splitlines()[0][:60])
+    except BiliError as e:
+        print("  查询失败:", redact.redact(str(e)))
+
     print("\n=== 最近点赞（个人空间）===")
     try:
         d = b._get("https://api.bilibili.com/x/space/like/video",
