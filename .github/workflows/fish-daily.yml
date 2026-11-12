@@ -33,6 +33,16 @@ jobs:
           mkdir -p state
           python -c "import os,pathlib; pathlib.Path('state/cookies.json').write_text(os.environ['BILI_COOKIES'], encoding='utf-8')"
 
+      - name: 装浏览器（小红书要）
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: 采小红书热评
+        env:
+          XHS_STATE: ${{ secrets.XHS_STATE }}
+        run: python xhs.py --cloud --notes 3 || echo "小红书这趟没采到，不影响 B站 和 GitHub"
+
       - name: 出门挖一趟
         env:
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}

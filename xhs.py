@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -73,25 +74,44 @@ def _num(x) -> int:
         return 0
 
 
-class Xhs:
-    def __init__(self, headless: bool = False):
-        from playwright.sync_api import sync_playwright
-        PROFILE.mkdir(parents=True, exist_ok=True)
-        self._pw = sync_playwright().start()
-        # 持久化配置：复用同一个 profile，指纹/缓存稳定，比每次新开更不像机器人
-        self.ctx = self._pw.chromium.launch_persistent_context(
-            user_data_dir=str(PROFILE), channel="chrome", headless=headless,
-            chromium_sandbox=True,          # 不加这个 Chrome 顶部会弹「--no-sandbox」黄条
-            locale="zh-CN", viewport={"width": 1280, "height": 900},
-            user_agent=UA)
-        st = {}
+def _cookies(cloud: bool) -> list:
+    """云端从环境变量读登录态，本机从加密仓读。"""
+    if cloud:
         try:
-            st = vault.load(STATE_FILE) or {}
+            return (json.loads(os.environ.get("XHS_STATE") or "{}")
+                    .get("cookies") or [])
         except Exception:
-            st = {}
-        if st.get("cookies"):
+            return []
+    try:
+        return (vault.load(STATE_FILE) or {}).get("cookies") or []
+    except Exception:
+        return []
+
+
+class Xhs:
+    def __init__(self, headless: bool = False, cloud: bool = False):
+        from playwright.sync_api import sync_playwright
+        self.cloud = cloud
+        self._pw = sync_playwright().start()
+        self.b = None
+        if cloud:
+            # 云端没有本机 Chrome：用 playwright 自带的 chromium，无头跑
+            self.b = self._pw.chromium.launch(headless=True)
+            self.ctx = self.b.new_context(
+                locale="zh-CN", viewport={"width": 1280, "height": 900},
+                user_agent=UA)
+        else:
+            PROFILE.mkdir(parents=True, exist_ok=True)
+            # 持久化配置：复用同一个 profile，指纹/缓存稳定，比每次新开更不像机器人
+            self.ctx = self._pw.chromium.launch_persistent_context(
+                user_data_dir=str(PROFILE), channel="chrome", headless=headless,
+                chromium_sandbox=True,      # 不加这个 Chrome 顶部会弹「--no-sandbox」黄条
+                locale="zh-CN", viewport={"width": 1280, "height": 900},
+                user_agent=UA)
+        ck = _cookies(cloud)
+        if ck:
             try:
-                self.ctx.add_cookies(st["cookies"])
+                self.ctx.add_cookies(ck)
             except Exception:
                 pass
         self.page = self.ctx.pages[0] if self.ctx.pages else self.ctx.new_page()
@@ -110,6 +130,11 @@ class Xhs:
             self.ctx.close()
         except Exception:
             pass
+        if self.b is not None:
+            try:
+                self.b.close()
+            except Exception:
+                pass
         try:
             self._pw.stop()
         except Exception:
@@ -205,8 +230,8 @@ class Xhs:
                 "comments": comments[:max_comments]}
 
 
-def collect(n_notes: int = 3, show_only: bool = False) -> int:
-    x = Xhs(headless=False)
+def collect(n_notes: int = 3, show_only: bool = False, cloud: bool = False) -> int:
+    x = Xhs(headless=False, cloud=cloud)
     blocks = []
     try:
         cfg = (config.load().get("source") or {}).get("xiaohongshu") or {}
@@ -275,11 +300,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--notes", type=int, default=3, help="采几篇")
     ap.add_argument("--show", action="store_true", help="只看结果，不写队列")
+    ap.add_argument("--cloud", action="store_true",
+                    help="云端模式：无头 chromium，登录态从环境变量 XHS_STATE 读")
     a = ap.parse_args()
-    if not STATE_FILE.exists():
+    if not a.cloud and not STATE_FILE.exists():
         print("还没有小红书登录态，先跑 python xhs_login.py")
         return 1
-    return collect(a.notes, a.show)
+    return collect(a.notes, a.show, cloud=a.cloud)
 
 
 if __name__ == "__main__":
