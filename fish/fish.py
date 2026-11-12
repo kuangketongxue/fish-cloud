@@ -678,6 +678,21 @@ class Fish:
             self.say(f"  · 报告生成失败（{e}），用模板的")
             return _fallback_report(scored, src_line, datetime.now().strftime("%m-%d %H:%M"))
 
+        # 硬保障：报告里必须出现真原话。模型没引用就由代码补一段「评论区原声」，
+        # 用户明确要求过「要贴原评论内容及其真实点赞数据」。
+        def _has_quote(x: dict) -> bool:
+            q = str(x.get("evidence") or "")
+            head = q.split("；")[0].strip()
+            return bool(head) and head[:14] in text
+
+        missing = [x for x in scored if x.get("evidence") and not _has_quote(x)]
+        if len(missing) == len(scored) and missing:
+            self.say("  · 报告没引用原话，由代码补上评论区原声")
+            extra = ["", "【评论区原声】"]
+            for x in missing[:3]:
+                extra.append(f'· {str(x.get("need"))[:20]}：{x.get("evidence")}')
+            text = text.rstrip() + "\n" + "\n".join(extra)
+
         vd = guard.check(text, "report", self.cfg, strict_len=False)
         if not vd:
             self.say(f"  · 报告被安检拦下：{vd.hits}")
