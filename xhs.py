@@ -248,7 +248,18 @@ def collect(n_notes: int = 3, show_only: bool = False, cloud: bool = False) -> i
         items = x.feed(scrolls=4)
         print(f"候选笔记 {len(items)} 篇")
         if not items:
-            print("一篇都没拿到（登录态可能失效，或页面结构变了）")
+            # 分清「登录失效」和「页面改版」：前者要你重新扫码，后者要改代码
+            url = ""
+            try:
+                url = x.page.url or ""
+            except Exception:
+                pass
+            if "/login" in url:
+                print("❌ 小红书登录态已失效（页面跳到了登录页）")
+                print("   续期：本机跑 python xhs_login.py 扫码，"
+                      "再把 state/xhs_state.json 更新到 GitHub Secret XHS_STATE")
+                return 2
+            print("一篇都没拿到（可能是页面结构变了，或首页流为空）")
             return 1
 
         # 排序原则（2026-11-12 用户定）：**热度第一，兴趣只是加权**

@@ -1,0 +1,18 @@
+{
+ "reports": [
+  {
+   "date": "2026-11-12",
+   "items": [
+    {
+     "need": "做一个本地代理/包装器，拦截 Claude Code 请求并剥离 User-Agent 里的邮箱，保护隐私",
+     "score": 6,
+     "source": "github"
+    }
+   ]
+  }
+ ],
+ "prefs": {
+  "skip": [],
+  "want": []
+ }
+}

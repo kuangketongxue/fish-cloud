@@ -566,11 +566,20 @@ class Fish:
                 continue
             if score < int(self.cfg["taste"]["mine"].get("score_min", 6)):
                 continue
+            # 证据必须从候选里按 idx 带回来。打分模型只会「复述」，它写的数字
+            # 不可信（实测编过 6711赞），所以这里一律用原始数据覆盖。
+            try:
+                src = cands[int(it.get("idx") or 0) - 1]
+            except (TypeError, ValueError, IndexError):
+                src = {}
             out.append({
-                "need": str(it.get("need") or "").strip(),
-                "source": str(it.get("source") or ""),
-                "where": str(it.get("where") or "").strip(),
-                "heat": str(it.get("heat") or "").strip(),
+                "need": str(it.get("need") or src.get("need") or "").strip(),
+                "source": str(it.get("source") or src.get("source") or ""),
+                "where": str(src.get("where") or it.get("where") or "").strip(),
+                "evidence": str(src.get("evidence") or ""),      # 原话只认原始数据
+                "heat_num": int(src.get("heat_num") or 0),
+                "top_like": int(src.get("top_like") or 0),
+                "heat": str(src.get("heat") or it.get("heat") or "").strip(),
                 "deliver": it.get("deliver"), "pay": it.get("pay"),
                 "willing": it.get("willing"), "must": it.get("must"),
                 "score": score, "why": str(it.get("why") or "").strip(),
@@ -692,6 +701,7 @@ class Fish:
         for i, it in enumerate(scored, 1):
             lines.append(
                 f'{i}. 需求：{it["need"]}\n'
+                f'   证据（原话，必须原样引用）：{it.get("evidence") or "（无原话）"}\n'
                 f'   来源：{it["where"]}｜热度：{it["heat"]}\n'
                 f'   评分：{it["score"]}/12（可交付{it.get("deliver")} '
                 f'能赚钱{it.get("pay")} 付费意愿{it.get("willing")} '
@@ -730,7 +740,7 @@ class Fish:
             return bool(head) and head[:14] in text
 
         missing = [x for x in scored if x.get("evidence") and not _has_quote(x)]
-        if len(missing) == len(scored) and missing:
+        if missing:
             self.say("  · 报告没引用原话，由代码补上评论区原声")
             extra = ["", "【评论区原声】"]
             for x in missing[:3]:
@@ -860,8 +870,13 @@ class Fish:
                 return 0
 
         def _strong(c) -> bool:
-            # 一律读 heat_num（数值）：B站=引用评论赞数合计、GitHub=reactions、
-            # 小红书投喂=证据里最大赞数。绝不 int() 文字字段，这里踩过崩一次的坑。
+            # 热度单位不一样，不能套同一把尺：
+            #   B站 = 引用评论赞数（要合计几千才算共鸣）
+            #   GitHub = reactions（几十就算很热，采集时已按 min_reactions 过滤）
+            #   小红书 = 笔记赞（采集时已按 min_liked 过滤）
+            # 后两者在采集层就筛过了，这里别再复筛，否则会被 B站 的尺子误杀。
+            if str(c.get("source")) in ("github", "paste"):
+                return True
             return (_num_or_zero(c.get("heat_num")) >= heat_gate
                     or _num_or_zero(c.get("top_like")) >= single_gate)
 
@@ -870,7 +885,9 @@ class Fish:
         if strong:
             cands = strong
         else:
-            cands = [c for c in cands if _num_or_zero(c.get("heat_num")) >= heat_floor]
+            cands = [c for c in cands
+                     if str(c.get("source")) in ("github", "paste")
+                     or _num_or_zero(c.get("heat_num")) >= heat_floor]
             low_heat = bool(cands)
             if low_heat:
                 stats["low_heat"] = (f"今天没有合计 ≥{heat_gate} 赞"

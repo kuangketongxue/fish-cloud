@@ -450,3 +450,15 @@ GitHub Actions 的 runner 是 **UTC**。`cron: 30 1 * * *` 到那边是 01:30 UT
 
 读取顺序：环境变量 `FISH_MASTER_UID` → `state/secrets.json`（加密） → config.yaml。
 云端用 Secret `FISH_MASTER_UID`。**config.yaml 里是空值**，公开它也不会带出账号。
+
+### 🔴 真跑才暴露的两个 bug（2026-11-12）
+
+1. **证据在打分阶段丢了 → 模型编数字**：`score_needs` 只搬了 need/score，没搬 `evidence`，
+   报告里于是出现「6711赞 + 1065赞」这种**原始数据里根本不存在**的数字（实际是 1091 reactions）。
+   修法：打分结果按 `idx` 回填候选的 `evidence/heat_num/top_like`，模型写的数字一律丢弃。
+   ⇒ **凡是「热度/赞数/比例」，只认原始数据，不认模型输出。**
+2. **热度单位不同，不能套同一把尺**：B站 是评论赞数合计（几千才算共鸣），
+   GitHub 是 reactions（几十就算热）。用 B站 的阈值去判 GitHub，会把好需求全误杀。
+   修法：`_strong()` 里 github/paste 直接放行（采集层已按 min_reactions / min_liked 筛过）。
+
+另：投币 `x/web-interface/coin/add` 一直 `-401`，已把 `daily_limit.coin` 设 `-1` 禁用。
