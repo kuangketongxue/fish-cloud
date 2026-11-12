@@ -367,11 +367,13 @@ class Fish:
         lo, hi = self.cfg["taste"]["min_duration"], self.cfg["taste"]["max_duration"]
 
         pool: list[dict] = []
+        self.bili_errors = []
         # 三个分区的排行榜（全站热门）
         for rid in zones:
             try:
                 pool += self.bili.ranking(rid, 30)
             except BiliError as e:
+                self.bili_errors.append(f"ranking/{rid}: {e}")
                 self.say(f"  榜 {rid} 拉取失败：{e}")
             time.sleep(random.uniform(1, 2))
         # 近期 + 按播放排序的搜索（「最近热门」的判据）
@@ -379,8 +381,10 @@ class Fish:
             try:
                 pool += self.bili.search_hot(kw, random.choice(zones), days)
             except BiliError as e:
+                self.bili_errors.append(f"search/{kw}: {e}")
                 self.say(f"  搜「{kw}」失败：{e}")
             time.sleep(random.uniform(1, 2))
+        self.say(f"  原始池 {len(pool)} 条，失败 {len(self.bili_errors)} 次")
 
         out, seen_now = [], set()
         for it in pool:
@@ -664,8 +668,17 @@ class Fish:
 
         # 1) B站热门视频评论区
         if (src.get("bili") or {}).get("enabled", True):
+            # logged_in 只代表「有 cookie」，不代表还有效；这里真调一次 me() 验证
+            try:
+                me = self.bili.me()
+                stats["bili_user"] = str(me.get("uname") or "?")
+            except BiliError as e:
+                stats["bili_login_error"] = redact.redact(str(e))[:150]
             try:
                 vids = self.hot_videos()
+                if getattr(self, "bili_errors", None):
+                    stats["bili_api_errors"] = [redact.redact(x)[:120]
+                                                for x in self.bili_errors[:4]]
             except BiliError as e:
                 # 云端用 --json 时不打屏，把原因塞进结果里，否则事后查不到
                 stats["bili_error"] = redact.redact(str(e))[:200]

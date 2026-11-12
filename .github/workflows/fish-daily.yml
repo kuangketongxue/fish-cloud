@@ -43,6 +43,9 @@ jobs:
           XHS_STATE: ${{ secrets.XHS_STATE }}
         run: python xhs.py --cloud --notes 3 || echo "小红书这趟没采到，不影响 B站 和 GitHub"
 
+      - name: 验证B站登录态
+        run: python login.py --status || true
+
       - name: 出门挖一趟
         env:
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
