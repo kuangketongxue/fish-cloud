@@ -50,12 +50,21 @@ def main() -> int:
         fish.chat_once(master)
         return 0
 
+    wait = a.interval
     while True:
         try:
             fish.chat_once(master)
+            wait = a.interval
         except Exception as e:
-            print("一轮出错：", redact.redact(str(e)), flush=True)
-        time.sleep(random.uniform(max(10, a.interval - 10), a.interval + 15))
+            msg = redact.redact(str(e))
+            print("一轮出错：", msg, flush=True)
+            # -509 = 请求过于频繁。硬撞只会一直被限流，必须退避
+            if "-509" in msg or "频繁" in msg:
+                wait = min(wait * 2, 300)
+                print(f"  被限流，{wait} 秒后再试", flush=True)
+            else:
+                wait = min(wait + 10, 120)
+        time.sleep(random.uniform(max(5, wait - 5), wait + 10))
 
 
 if __name__ == "__main__":
