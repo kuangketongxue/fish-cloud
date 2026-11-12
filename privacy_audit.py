@@ -18,6 +18,11 @@ SKIP_DIRS = {".git", "__pycache__", ".workbuddy", "node_modules"}
 # 这两个文件本来就是存密钥的，只看它在不在 .gitignore 里，不扫内容
 VAULT = {"state/secrets.json", "state/cookies.json"}
 
+# 这些字段的值是内容 id（视频/动态/评论），不是凭证，扫描前先抹掉，避免误报
+SAFE_KEYS = re.compile(
+    r'"(dynamic_id|dyn_id|dyn_id_str|oid|aid|cid|bvid|rpid|root|parent|msg_seqno)"'
+    r'\s*:\s*"?\d+"?')
+
 PATTERNS: list[tuple[str, re.Pattern]] = [
     ("API Key", re.compile(r"sk-[A-Za-z0-9_\-]{12,}")),
     ("SESSDATA", re.compile(r"SESSDATA=([A-Za-z0-9%*_\-]{10,})")),
@@ -59,8 +64,9 @@ def check_leaks() -> list[str]:
         except Exception:
             continue
         for i, line in enumerate(text.splitlines(), 1):
+            scan_line = SAFE_KEYS.sub('"_"', line)
             for name, pat in PATTERNS:
-                if pat.search(line):
+                if pat.search(scan_line):
                     # 打码后只显示 40 字上下文，用来定位，不复现密钥
                     snippet = redact.redact(line.strip())[:60]
                     hits.append(f"  {rel}:{i}  [{name}]  {snippet}")

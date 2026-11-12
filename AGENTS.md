@@ -294,3 +294,19 @@ python feed.py --list     # 看今天喂了几段
    **会误判成「发布时把字丢了」**。正文在 `major.opus.summary.text`。
    我 11-12 就因为没带这个参数，误判了一整轮，白改了一次接口。
    ⇒ 判断「动态有没有发出去」只看 `bili.dynamic_text()` / `python verify.py` 的「最近动态」段。
+
+## 十五、🔴 云端时区（2026-11-12 发现，最隐蔽的一个）
+
+GitHub Actions 的 runner 是 **UTC**。`cron: 30 1 * * *` 到那边是 01:30 UTC，
+`datetime.now().hour` 返回 **1 或 2**，直接落进 `session.quiet_hours: [1, 9]`，
+于是每次定时任务都只回一句「X点，鱼在睡觉」就退出 —— **12 秒跑完、状态还是 success**，
+从 11-06 到 11-12 云端一次都没真正挖过，而日志里看不出任何错误。
+
+修法（两处都要）：
+1. `fish/config.py` 的 `_set_tz()`：非 Windows 时设 `TZ=Asia/Shanghai` 并 `time.tzset()`
+2. `.github/workflows/fish-daily.yml` 的跑动步骤加 `TZ: Asia/Shanghai`
+
+⚠️ **Windows 上不许设 TZ**：MSVCRT 会把 `Asia/Shanghai` 当 POSIX 字符串解析，
+把本地时间算成 UTC，反而错 8 小时（实测 `now` 从 10:25 变成 02:25）。代码里已 `os.name == "nt"` 直接 return。
+
+判据：云端跑完耗时 < 60 秒 = 基本没跑（正常一趟 5-7 分钟）。
