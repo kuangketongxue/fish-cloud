@@ -688,7 +688,9 @@ class Fish:
             if vids:
                 self.say(f"B站：{len(vids)} 条热门候选")
                 left = self.quota.left("watch")
-                stats["bili_quota_left"] = left
+                # 不限时 left 是 10**6，别把这个大数写进报告
+                if left < 10000:
+                    stats["bili_quota_left"] = left
                 if left <= 0:
                     # 额度用完不是「没内容」，要如实记下来，别表现为 0 条
                     stats["bili_skip"] = (f"今日观看额度已用完"

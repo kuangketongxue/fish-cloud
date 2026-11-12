@@ -146,10 +146,16 @@ class Quota:
         return int(self.data["used"].get(kind, 0))
 
     def left(self, kind: str) -> int:
+        """额度语义：没配/0 = 不限；负数 = 禁用；正数 = 每天上限。
+
+        之前只有「0=不限」，导致 danmaku/comment 写 0 想表达「关掉」，
+        实际意思却是「随便发」——差一点就成了放开刷弹幕。
+        """
         cap = self.daily.get(kind)
-        # 0 或没配 = 不限（2026-11-06 用户定「不限点赞/投币/收藏」）
         if cap is None or cap == 0:
             return 10 ** 6
+        if cap < 0:
+            return 0
         return max(0, cap - self.used(kind))
 
     def can(self, kind: str, n: int = 1) -> bool:
