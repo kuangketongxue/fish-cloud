@@ -432,24 +432,35 @@ class Fish:
 
         # 证据由代码生成：模型只给编号，原话和赞数从 reps 里原样取，
         # 这样报告里一定是真原文 + 真赞数，不会被概括成「有人表示」。
-        def _quote(idx_list) -> str:
-            out = []
-            for i in (idx_list or [])[:3]:
+        # 采集层只设「绝对地板」，真正的高门槛在 run() 里分层筛
+        floor = int(self.cfg["taste"]["mine"].get("floor_evidence_like", 1000) or 0)
+        min_like = floor
+
+        def _quote(idx_list) -> tuple[str, int]:
+            """返回（原话串, 其中最高赞）。低于门槛的评论不当证据。"""
+            out, top = [], 0
+            for i in (idx_list or [])[:4]:
                 try:
                     k = int(i) - 1
                 except (TypeError, ValueError):
                     continue
-                if 0 <= k < len(reps):
-                    t = str(reps[k]["text"]).strip().replace("\n", " ")[:90]
-                    out.append(f'「{t}」—{reps[k]["like"]}赞')
-            return "；".join(out)
+                if not (0 <= k < len(reps)):
+                    continue
+                like = int(reps[k].get("like") or 0)
+                if like < min_like:      # 几百赞说明不了「有人真需要」
+                    continue
+                t = str(reps[k]["text"]).strip().replace("\n", " ")[:90]
+                out.append(f'「{t}」—{like}赞')
+                top = max(top, like)
+            return "；".join(out), top
 
         needs = []
         for nd in raw_needs:
-            q = _quote(nd.get("ev_idx") or nd.get("evidence"))
-            if not q:
-                continue
-            needs.append({"need": str(nd.get("need") or "").strip(), "evidence": q})
+            q, top = _quote(nd.get("ev_idx") or nd.get("evidence"))
+            if not q or top < min_like:
+                continue                  # 一条够热的证据都没有，这条需求不要
+            needs.append({"need": str(nd.get("need") or "").strip(),
+                          "evidence": q, "heat": top})
         return {
             "v": {
                 "bvid": v["bvid"], "title": v["title"], "up": v.get("up", ""),
@@ -660,8 +671,13 @@ class Fish:
                 f'   理由：{it.get("why", "")}')
         block = guard.fence("今天挖到的", "\n".join(lines), 9000)
 
+        heat_note = ""
+        if stats.get("low_heat"):
+            heat_note = (f"注意：{stats['low_heat']}，"
+                         f"开头必须写明「今日热度偏低」，不许把这些说成高需求。\n")
         user = (f"今天是 {datetime.now().strftime('%Y-%m-%d %A')}，"
                 f"日报日期就写这个，别自己编。\n"
+                f"{heat_note}"
                 f"今天扫了：{src_line}。\n"
                 f"挖到 {total} 条需求候选，{len(scored)} 条够格（≥6 分）。\n\n"
                 f"全部内容在围栏里：\n\n{block}\n\n"
@@ -798,8 +814,25 @@ class Fish:
             stats["bili_failed"] = "候选都试过了，但一条都没挖出需求（评论太少或已看过）"
 
         cands = [c for c in cands if c["need"]]
+
+        # 【热度分层】用户定的门槛：证据评论至少 2000 赞才算「有人真需要」。
+        # 一整天都够不到时退到地板（1000），但必须在报告里写明热度偏低，
+        # 不许拿低热内容冒充高需求。
+        gate = int(self.cfg["taste"]["mine"].get("min_evidence_like", 2000) or 0)
+        floor = int(self.cfg["taste"]["mine"].get("floor_evidence_like", 1000) or 0)
+        strong = [c for c in cands if int(c.get("heat") or 0) >= gate]
+        low_heat = False
+        if strong:
+            cands = strong
+        else:
+            cands = [c for c in cands if int(c.get("heat") or 0) >= floor]
+            low_heat = bool(cands)
+            if low_heat:
+                stats["low_heat"] = f"今天没有 ≥{gate} 赞的证据，最高只有 {floor}+ 赞"
+                self.say(f"  热度偏低：{stats['low_heat']}")
         if not cands:
-            return {"skipped": "今天三个源都没挖到需求", "actions": self.actions}
+            return {"skipped": f"今天没有一条需求的证据够热（≥{floor} 赞）",
+                    "stats": stats, "actions": self.actions}
 
         # 去重：同义需求只留证据最强的一条
         uniq: list[dict] = []

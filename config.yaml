@@ -40,7 +40,7 @@ source:
   github:
     enabled: true
     days: 7              # 近 N 天新建的 issue
-    min_reactions: 3     # 至少这么多 reaction 才算有共鸣
+    min_reactions: 30    # 至少这么多 reaction 才算有共鸣（3 个说明不了刚需）
     per_query: 8         # 每个查询取几条
     max_items: 14        # 总共最多送进打分的条数
   xiaohongshu:
@@ -50,7 +50,7 @@ source:
     enabled: true
     notes_per_run: 3          # 每次采几篇笔记的评论
     # 只看热度高的：刚需在热门评论区里才看得出来，兴趣只是次要加权
-    min_liked: 500            # 低于这个赞数的笔记不采（没有热门笔记时才放宽）
+    min_liked: 3000           # 低于这个赞数的笔记不采（几百赞说明不了刚需）
     interest_boost: 1.35      # 命中兴趣词的笔记，热度 ×1.35 参与排序（不是硬过滤）
     # 首页推荐流是按账号口味推的（常常是美妆/穿搭），要按兴趣筛一遍再采
     interest_keywords: ["AI", "模型", "token", "API", "开发", "编程", "代码", "工具",
@@ -134,10 +134,15 @@ taste:
   mine:
     zones: [36, 188, 177]      # 从哪几个分区拉排行榜
     recent_days: 7             # 搜索只取近 N 天
-    min_play: 30000            # 播放量低于这个数不算「热门」
+    min_play: 200000           # 播放量低于这个数不算「热门」（3万太低，评论区没多少活人）
     replies_per_video: 20      # 每条视频读多少条热评
     max_needs: 8               # 报告最多列几条需求
     score_min: 6               # 总分低于这个数不进报告（满分 12）
+    # 【刚需靠热度说话】证据评论的赞数门槛：低于这个数不算「有人真需要」。
+    # 用户原话：才几百赞就说高需求了？？至少要几千。2026-11-12 定 2000。
+    min_evidence_like: 2000
+    # 一天都够不到 2000 时退到这个地板，但报告必须标注「热度偏低」，不许冒充高需求
+    floor_evidence_like: 1000
 
 # 安全闸门
 guard:
