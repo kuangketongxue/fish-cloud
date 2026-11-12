@@ -7,6 +7,11 @@ state/run.lock
 state/last_run.json
 logs/
 
+# 每天的动作记账：**本机归本机、云端归云端**
+# 之前它被提交进仓库，我在本机跑掉的 8 条私信被推上 GitHub，
+# 云端 9:30 那趟 checkout 下来一看「今日私信 8/8 已用完」——额度直接被别人用光了。
+state/quota.json
+
 # Python
 __pycache__/
 *.pyc

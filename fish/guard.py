@@ -170,7 +170,20 @@ class Quota:
         self._save()
 
     def snapshot(self) -> dict:
-        return {k: {"used": self.used(k), "cap": self.daily.get(k)}
+        """给日志/终端看的人话版本：0 显示「不限」，负数显示「禁用」。
+
+        之前直接把 cap 原样打出来，`dm: 0/8` 和 `dm: 8/0（不限）` 混在一起，
+        看日志的人（包括我自己）分不清到底是额度满了还是压根没设上限。
+        """
+        def cap_text(cap):
+            if cap is None or cap == 0:
+                return "不限"
+            if cap < 0:
+                return "禁用"
+            return cap
+
+        return {k: {"used": self.used(k), "cap": self.daily.get(k),
+                    "cap_text": cap_text(self.daily.get(k))}
                 for k in self.daily}
 
 
