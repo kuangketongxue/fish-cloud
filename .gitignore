@@ -35,3 +35,6 @@ state/xhs_state.json
 state/xhs_profile/
 state/xhs_qr.png
 outputs/
+
+# 主人私信原文（只有本机，云端不可见）
+state/chat_memory.json
