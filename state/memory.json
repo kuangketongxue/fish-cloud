@@ -29,6 +29,16 @@
      "source": "bili"
     }
    ]
+  },
+  {
+   "date": "2026-11-17",
+   "items": [
+    {
+     "need": "zapret 类工具跟不上新封锁方式，用户希望有人维护更新恢复可用",
+     "score": 7,
+     "source": "github"
+    }
+   ]
   }
  ],
  "prefs": {
