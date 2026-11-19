@@ -39,6 +39,21 @@
      "source": "github"
     }
    ]
+  },
+  {
+   "date": "2026-11-19",
+   "items": [
+    {
+     "need": "被刷简历的求职者想知道怎么绕过筛选、直接联系用人经理拿面试",
+     "score": 10,
+     "source": "bili"
+    },
+    {
+     "need": "Airflow 用户想要把 Agents SDK 接进持久化执行的官方说明",
+     "score": 7,
+     "source": "github"
+    }
+   ]
   }
  ],
  "prefs": {
