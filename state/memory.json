@@ -1,16 +1,6 @@
 {
  "reports": [
   {
-   "date": "2026-11-12",
-   "items": [
-    {
-     "need": "做一个本地代理/包装器，拦截 Claude Code 请求并剥离 User-Agent 里的邮箱，保护隐私",
-     "score": 6,
-     "source": "github"
-    }
-   ]
-  },
-  {
    "date": "2026-11-16",
    "items": [
     {
@@ -101,6 +91,16 @@
     {
      "need": "应届生想判断经济不好时读研毕业和本科直接工作差别多大",
      "score": 6,
+     "source": "bili"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "items": [
+    {
+     "need": "六级翻译高频词汇资料，有人主动问哪里买",
+     "score": 10,
      "source": "bili"
     }
    ]
