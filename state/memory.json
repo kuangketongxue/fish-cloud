@@ -124,6 +124,16 @@
      "source": "bili"
     }
    ]
+  },
+  {
+   "date": "2026-11-30",
+   "items": [
+    {
+     "need": "让 Claude 能移动/重命名/删除 Google Drive 里用户已有的文件",
+     "score": 7,
+     "source": "github"
+    }
+   ]
   }
  ],
  "prefs": {
