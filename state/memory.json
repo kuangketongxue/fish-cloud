@@ -1,51 +1,6 @@
 {
  "reports": [
   {
-   "date": "2026-11-16",
-   "items": [
-    {
-     "need": "考研/读研的人想知道怎么选导师、怎么在硕士阶段积累资源和人脉",
-     "score": 8,
-     "source": "bili"
-    },
-    {
-     "need": "双非/专升本背景想知道求职会不会被第一学历卡，想要真实情况和应对办法",
-     "score": 6,
-     "source": "bili"
-    },
-    {
-     "need": "年轻人想突破「毕业嫌没经验、30多嫌太老」的就业年龄困境",
-     "score": 6,
-     "source": "bili"
-    }
-   ]
-  },
-  {
-   "date": "2026-11-17",
-   "items": [
-    {
-     "need": "zapret 类工具跟不上新封锁方式，用户希望有人维护更新恢复可用",
-     "score": 7,
-     "source": "github"
-    }
-   ]
-  },
-  {
-   "date": "2026-11-19",
-   "items": [
-    {
-     "need": "被刷简历的求职者想知道怎么绕过筛选、直接联系用人经理拿面试",
-     "score": 10,
-     "source": "bili"
-    },
-    {
-     "need": "Airflow 用户想要把 Agents SDK 接进持久化执行的官方说明",
-     "score": 7,
-     "source": "github"
-    }
-   ]
-  },
-  {
    "date": "2026-11-20",
    "items": [
     {
@@ -132,6 +87,16 @@
      "need": "让 Claude 能移动/重命名/删除 Google Drive 里用户已有的文件",
      "score": 7,
      "source": "github"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "items": [
+    {
+     "need": "理工男想认识穿三坑（JK/汉服/Lolita）的女生，缺接触这个圈子的渠道或社群",
+     "score": 6,
+     "source": "bili"
     }
    ]
   }
