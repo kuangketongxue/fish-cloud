@@ -1,16 +1,6 @@
 {
  "reports": [
   {
-   "date": "2026-11-21",
-   "items": [
-    {
-     "need": "觉得 DeepSeek API 用着不顺手的人，想要一个更顺手的使用方式/界面",
-     "score": 6,
-     "source": "bili"
-    }
-   ]
-  },
-  {
    "date": "2026-11-23",
    "items": [
     {
@@ -92,6 +82,16 @@
      "need": "带安保维度筛选的找房信息，独居女生/夜班主播宁多付物业费也要更安全的房",
      "score": 7,
      "source": "bili"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "items": [
+    {
+     "need": "Claude 浏览器插件误拦 amazon.com，跨境卖家/电商办公者需要临时绕过方案恢复业务",
+     "score": 9,
+     "source": "github"
     }
    ]
   }
