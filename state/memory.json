@@ -94,6 +94,26 @@
      "source": "github"
     }
    ]
+  },
+  {
+   "date": "2026-12-07",
+   "items": [
+    {
+     "need": "考研考生想确认复试时间是否提前、各校复试安排",
+     "score": 7,
+     "source": "bili"
+    },
+    {
+     "need": "考完想当场估分/批改，不想干等出分",
+     "score": 6,
+     "source": "bili"
+    },
+    {
+     "need": "等成绩考生希望早出分以便尽早规划秋招/考公",
+     "score": 6,
+     "source": "bili"
+    }
+   ]
   }
  ],
  "prefs": {
